@@ -1,0 +1,95 @@
+services:
+  - type: web
+    name: ecommerce-backend
+    runtime: python
+    rootDir: .
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: sh -c "cd backend/django_site && sh entrypoint.sh"
+    healthCheckPath: /healthz/
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: ecommerce-backend.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://ecommerce-gamma-topaz-92.vercel.app
+      - key: CORS_ALLOW_CREDENTIALS
+        value: "True"
+      - key: CORS_ALLOWED_ORIGIN_REGEXES
+        value: ^https://.*\.vercel\.app$
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://ecommerce-gamma-topaz-92.vercel.app,https://ecommerce-backend.onrender.com
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "True"
+      - key: DJANGO_SECURE_HSTS_SECONDS
+        value: "31536000"
+      - key: DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS
+        value: "True"
+      - key: DJANGO_SECURE_HSTS_PRELOAD
+        value: "True"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: JWT_ROTATE_REFRESH_TOKENS
+        value: "True"
+      - key: JWT_BLACKLIST_AFTER_ROTATION
+        value: "True"
+      - key: AUTH_REFRESH_COOKIE_NAME
+        value: refresh_token
+      - key: AUTH_REFRESH_COOKIE_PATH
+        value: /api/auth/
+      - key: AUTH_REFRESH_COOKIE_SECURE
+        value: "True"
+      - key: AUTH_REFRESH_COOKIE_SAMESITE
+        value: None
+      - key: FRONTEND_BASE_URL
+        value: https://ecommerce-gamma-topaz-92.vercel.app
+      - key: BACKEND_BASE_URL
+        value: https://ecommerce-backend.onrender.com
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      - key: SENTRY_RELEASE
+        sync: false
+      - key: SENTRY_TRACES_SAMPLE_RATE
+        value: "0.1"
+      - key: SENTRY_SEND_DEFAULT_PII
+        value: "False"
+      - key: PAYMENT_PROVIDER
+        value: mercadopago
+      - key: MERCADO_PAGO_ACCESS_TOKEN
+        sync: false
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_USER
+        value: "True"
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_EMAIL
+        value: seu-email@dominio.com
+      - key: ADMIN_PASSWORD
+        value: defina-uma-senha-forte-no-render
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ecommerce-db
+          property: connectionString
+
+databases:
+  - name: ecommerce-db
+    plan: free

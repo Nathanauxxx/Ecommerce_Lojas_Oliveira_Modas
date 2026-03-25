@@ -1,0 +1,13 @@
+[flake8]
+max-line-length = 88
+jobs = 1
+extend-ignore = E203, W503, E501
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    node_modules,
+    backend/django_site/*/migrations,
+    backend/django_site/staticfiles
+per-file-ignores =
+    backend/django_site/**/tests.py: E501

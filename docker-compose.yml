@@ -1,0 +1,113 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
+      POSTGRES_USER: ${POSTGRES_USER:-ecommerce}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecommerce}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-ecommerce} -d ${POSTGRES_DB:-ecommerce}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/django_site/Dockerfile
+      target: dev
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-True}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-insecure-dev-key-change-me}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://ecommerce:ecommerce@db:5432/ecommerce}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080}
+      CORS_ALLOW_CREDENTIALS: ${CORS_ALLOW_CREDENTIALS:-True}
+      CORS_ALLOWED_ORIGIN_REGEXES: ${CORS_ALLOWED_ORIGIN_REGEXES:-}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:3000}
+      BACKEND_BASE_URL: ${BACKEND_BASE_URL:-http://localhost:8000}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-django-insecure-dev-key-change-me}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-plain}
+      WAIT_FOR_DB: ${WAIT_FOR_DB:-true}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      COLLECT_STATIC: ${COLLECT_STATIC:-false}
+      BOOTSTRAP_ADMIN_USER: ${BOOTSTRAP_ADMIN_USER:-False}
+      BOOTSTRAP_ROLES: ${BOOTSTRAP_ROLES:-False}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
+      PORT: 8000
+    volumes:
+      - ./backend/django_site:/app
+      - backend_static:/app/staticfiles
+      - backend_media:/app/media
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      target: dev
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+      WDS_SOCKET_PORT: "0"
+      REACT_APP_ENV: ${REACT_APP_ENV:-development}
+      REACT_APP_API_BASE: ${REACT_APP_API_BASE:-http://localhost:8000/api}
+      REACT_APP_PUBLIC_STRIPE_KEY: ${REACT_APP_PUBLIC_STRIPE_KEY:-pk_test_change_me}
+      REACT_APP_LOG_LEVEL: ${REACT_APP_LOG_LEVEL:-info}
+      REACT_APP_ENABLE_CLIENT_LOGS: ${REACT_APP_ENABLE_CLIENT_LOGS:-true}
+      REACT_APP_LOG_ENDPOINT: ${REACT_APP_LOG_ENDPOINT:-}
+    volumes:
+      - .:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    stdin_open: true
+    tty: true
+
+  frontend_preview:
+    profiles: ["prod-preview"]
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      target: production
+      args:
+        REACT_APP_ENV: production
+        REACT_APP_API_BASE: ${REACT_APP_API_BASE:-http://localhost:8000/api}
+        REACT_APP_PUBLIC_STRIPE_KEY: ${REACT_APP_PUBLIC_STRIPE_KEY:-pk_test_change_me}
+        REACT_APP_LOG_LEVEL: ${REACT_APP_LOG_LEVEL:-warning}
+        REACT_APP_ENABLE_CLIENT_LOGS: ${REACT_APP_ENABLE_CLIENT_LOGS:-false}
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "${FRONTEND_PREVIEW_PORT:-8080}:80"
+
+volumes:
+  postgres_data:
+  backend_static:
+  backend_media:
+  frontend_node_modules:

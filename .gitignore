@@ -1,0 +1,40 @@
+# Node / React
+node_modules/
+.pnp
+.pnp.js
+coverage/
+build/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*
+backend/django_site/.env
+backend/django_site/.env.*
+
+# Keep safe templates versioned
+!.env.example
+!backend/django_site/.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+backend/django_site/db.sqlite3
+backend/django_site/**/__pycache__/
+backend/django_site/**/*.pyc
+
+# Tooling / OS
+.vercel
+.DS_Store
+logs/
+tmp-build/
+tmp-build-*/
+.coverage
+htmlcov/

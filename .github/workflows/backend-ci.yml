@@ -1,0 +1,95 @@
+name: backend-ci
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "backend/**"
+      - "scripts/**"
+      - ".github/workflows/backend-ci.yml"
+      - ".github/workflows/deploy.yml"
+      - "pyproject.toml"
+      - ".flake8"
+  push:
+    branches: ["main"]
+    paths:
+      - "backend/**"
+      - "scripts/**"
+      - ".github/workflows/backend-ci.yml"
+      - ".github/workflows/deploy.yml"
+      - "pyproject.toml"
+      - ".flake8"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12"]
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ecommerce_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ecommerce_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      ENVIRONMENT: development
+      DJANGO_DEBUG: "True"
+      DJANGO_SECRET_KEY: ci-django-secret-key
+      JWT_SECRET_KEY: ci-jwt-secret-key
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/ecommerce_ci
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+      CSRF_TRUSTED_ORIGINS: http://localhost:3000
+      LOG_LEVEL: INFO
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install -r backend/requirements-dev.txt
+
+      - name: Enable scripts
+        run: chmod +x scripts/*.sh
+
+      - name: Backend format check
+        run: scripts/format_backend_check.sh
+
+      - name: Backend lint
+        run: scripts/lint_backend.sh
+
+      - name: Django system checks
+        run: |
+          cd backend/django_site
+          python manage.py check
+
+      - name: Backend tests
+        run: scripts/run_tests.sh backend

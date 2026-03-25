@@ -1,0 +1,88 @@
+name: frontend-ci
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".eslintrc.json"
+      - ".eslintignore"
+      - ".prettierrc.json"
+      - ".prettierignore"
+      - "tailwind.config.js"
+      - "postcss.config.js"
+      - "scripts/**"
+      - ".github/workflows/frontend-ci.yml"
+      - ".github/workflows/deploy.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".eslintrc.json"
+      - ".eslintignore"
+      - ".prettierrc.json"
+      - ".prettierignore"
+      - "tailwind.config.js"
+      - "postcss.config.js"
+      - "scripts/**"
+      - ".github/workflows/frontend-ci.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["20"]
+
+    env:
+      CI: "true"
+      REACT_APP_ENV: test
+      REACT_APP_API_BASE: http://localhost:8000/api
+      REACT_APP_PUBLIC_STRIPE_KEY: pk_test_ci
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Enable scripts
+        run: chmod +x scripts/*.sh
+
+      - name: Frontend format check
+        run: scripts/format_frontend_check.sh
+
+      - name: Frontend lint
+        run: scripts/lint_frontend.sh
+
+      - name: Frontend tests
+        run: scripts/run_tests.sh frontend
+
+      - name: Frontend build
+        run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: build
+          if-no-files-found: error

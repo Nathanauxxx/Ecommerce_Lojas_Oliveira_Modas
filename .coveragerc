@@ -1,0 +1,13 @@
+[run]
+branch = True
+source =
+    backend/django_site/catalog
+omit =
+    */migrations/*
+    */tests.py
+    */__init__.py
+
+[report]
+show_missing = True
+skip_covered = False
+precision = 2

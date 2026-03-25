@@ -1,0 +1,16 @@
+name: ci-legacy-disabled
+
+on:
+  workflow_dispatch:
+
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notice
+        run: |
+          echo "Workflow legado desativado."
+          echo "Use os novos workflows:"
+          echo "- .github/workflows/backend-ci.yml"
+          echo "- .github/workflows/frontend-ci.yml"
+          echo "- .github/workflows/deploy.yml"
